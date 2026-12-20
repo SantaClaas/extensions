@@ -1,0 +1,26 @@
+name: Check the extensions
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    permissions:
+      contents: read # Reads the repository to run format, lint, typecheck, and tests.
+    uses: SantaClaas/claas.dev/.github/workflows/check-node.yml@f26404205971a93a3f33ee48f0a76ce793baed0a
+    with:
+      scripts: format:check lint typecheck test
+
+  workflows:
+    permissions:
+      contents: read # Reads the repository to lint its workflows with actionlint and zizmor.
+    uses: SantaClaas/claas.dev/.github/workflows/check-workflows.yml@f26404205971a93a3f33ee48f0a76ce793baed0a

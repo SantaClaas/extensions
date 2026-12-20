@@ -18,7 +18,13 @@ pnpm typecheck
 
 ## Loading Tab Archive in Zen Browser
 
+### Temporary (from source)
+
 No build step is required.
 
 1. Open `about:debugging#/runtime/this-firefox` in Zen Browser.
 2. Click **Load Temporary Add-on…** and select `extensions/tab-archive/manifest.json`.
+
+### Permanent (signed unlisted `.xpi`)
+
+See [`docs/releasing.md`](docs/releasing.md) for the automated AMO signing workflow and permanent installation instructions.

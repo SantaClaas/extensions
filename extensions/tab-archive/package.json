@@ -5,10 +5,13 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
+    "lint:extension": "web-ext lint --source-dir . --ignore-files package.json tsconfig.json docs/** src/**/*.test.ts src/**/*.d.ts",
+    "sign:unlisted": "web-ext sign --source-dir . --channel unlisted --ignore-files package.json tsconfig.json docs/** src/**/*.test.ts src/**/*.d.ts",
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
-    "@types/firefox-webext-browser": "143.0.1"
+    "@types/firefox-webext-browser": "143.0.1",
+    "web-ext": "10.10.0"
   }
 }

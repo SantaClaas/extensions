@@ -2,6 +2,7 @@ node_modules/
 dist/
 *.log
 *.xpi
+web-ext-artifacts/
 .DS_Store
 .env
 .env.*

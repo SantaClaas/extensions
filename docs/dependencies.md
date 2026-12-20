@@ -16,3 +16,4 @@ Each npm package in the workspace has a reason here, since `package.json` holds 
 ## Tab Archive ([`extensions/tab-archive/package.json`](../extensions/tab-archive/package.json))
 
 - `@types/firefox-webext-browser`: TypeScript definitions for the Firefox / Zen WebExtensions `browser.*` API.
+- `web-ext`: Mozilla's official CLI for linting the extension manifest/package and signing unlisted `.xpi` releases through AMO.

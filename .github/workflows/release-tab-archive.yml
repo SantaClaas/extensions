@@ -1,0 +1,100 @@
+name: Sign and release Tab Archive
+
+# Signs an unlisted .xpi through Mozilla Add-ons (AMO) and publishes it as a GitHub Release when a
+# `tab-archive-v<version>` tag is pushed (see docs/releasing.md).
+#
+# Security boundaries:
+# - Verification runs first without secrets.
+# - Signing runs only inside the protected `amo` GitHub Environment (restricted to release tags
+#   with optional manual approval) so pull requests and branches can never access AMO credentials.
+# - No pnpm cache is used so cache contents from pull requests can never reach a signed release.
+# - AMO credentials are passed via environment variables (`WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`)
+#   rather than command-line flags.
+on:
+  push:
+    tags:
+      - "tab-archive-v*"
+
+permissions: {}
+
+# One release at a time, and never cancelled halfway through signing or publishing.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify before signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # Reads the repository to check code, manifest version, and tests.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          check-latest: true
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - name: Check tag matches manifest and package versions
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          EXPECTED_VERSION="${TAG_NAME#tab-archive-v}"
+          MANIFEST_VERSION="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; console.log(JSON.parse(readFileSync("extensions/tab-archive/manifest.json", "utf8")).version);')"
+          PACKAGE_VERSION="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; console.log(JSON.parse(readFileSync("extensions/tab-archive/package.json", "utf8")).version);')"
+          if [ "$MANIFEST_VERSION" != "$EXPECTED_VERSION" ] || [ "$PACKAGE_VERSION" != "$EXPECTED_VERSION" ]; then
+            echo "Tag version ($EXPECTED_VERSION) must match manifest.json ($MANIFEST_VERSION) and package.json ($PACKAGE_VERSION)." >&2
+            exit 1
+          fi
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  sign-and-release:
+    name: Sign unlisted XPI and publish GitHub Release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Configure the `amo` environment in GitHub repository settings to allow only `tab-archive-v*`
+    # tags (and optionally require manual reviewer approval) and store AMO_JWT_ISSUER and
+    # AMO_JWT_SECRET as environment secrets.
+    environment: amo
+    permissions:
+      contents: write # Creates the GitHub Release and uploads the signed .xpi and checksums.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          check-latest: true
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - name: Sign unlisted XPI with AMO
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            echo "Missing AMO_JWT_ISSUER or AMO_JWT_SECRET in the amo GitHub Environment." >&2
+            exit 1
+          fi
+          pnpm --filter @extensions/tab-archive run sign:unlisted
+      - name: Generate SHA-256 checksums and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          cd extensions/tab-archive/web-ext-artifacts
+          sha256sum *.xpi > SHA256SUMS.txt
+          gh release create "$TAG_NAME" *.xpi SHA256SUMS.txt \
+            --title "Tab Archive ${TAG_NAME#tab-archive-}" \
+            --generate-notes
