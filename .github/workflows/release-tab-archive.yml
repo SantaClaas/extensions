@@ -94,7 +94,7 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: |
           cd extensions/tab-archive/web-ext-artifacts
-          sha256sum *.xpi > SHA256SUMS.txt
-          gh release create "$TAG_NAME" *.xpi SHA256SUMS.txt \
+          sha256sum -- ./*.xpi > SHA256SUMS.txt
+          gh release create "$TAG_NAME" ./*.xpi SHA256SUMS.txt \
             --title "Tab Archive ${TAG_NAME#tab-archive-}" \
             --generate-notes
