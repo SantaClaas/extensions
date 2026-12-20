@@ -16,11 +16,11 @@ jobs:
   check:
     permissions:
       contents: read # Reads the repository to run format, lint, typecheck, and tests.
-    uses: SantaClaas/claas.dev/.github/workflows/check-node.yml@f26404205971a93a3f33ee48f0a76ce793baed0a
+    uses: SantaClaas/claas.dev/.github/workflows/check-node.yml@f26404205971a93a3f33ee48f0a76ce793baed0a # @claas.dev/guidelines@0.1.0
     with:
       scripts: format:check lint typecheck test
 
   workflows:
     permissions:
       contents: read # Reads the repository to lint its workflows with actionlint and zizmor.
-    uses: SantaClaas/claas.dev/.github/workflows/check-workflows.yml@f26404205971a93a3f33ee48f0a76ce793baed0a
+    uses: SantaClaas/claas.dev/.github/workflows/check-workflows.yml@f26404205971a93a3f33ee48f0a76ce793baed0a # @claas.dev/guidelines@0.1.0
