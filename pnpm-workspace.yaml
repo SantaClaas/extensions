@@ -47,7 +47,8 @@ blockExoticSubdeps: true
 # Only packages explicitly listed here may run install scripts.
 strictDepBuilds: true
 allowBuilds:
-  esbuild: true
+  # Transitive dependency of vitest -> vite; its install script is not needed.
+  esbuild: false
 
 engineStrict: true
 

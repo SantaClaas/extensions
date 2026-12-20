@@ -3,5 +3,5 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["oxlint.config.ts", "oxfmt.config.ts", "extensions/*/scripts/*.ts"]
+  "include": ["oxlint.config.ts", "oxfmt.config.ts"]
 }

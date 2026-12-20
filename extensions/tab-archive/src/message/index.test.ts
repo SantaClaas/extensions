@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDefault } from "../settings/index.ts";
-import { parseRequest } from "./index.ts";
+import { createDefault } from "../settings/index.js";
+import { parseRequest } from "./index.js";
 
 describe("message.parseRequest", () => {
   it("parses valid popup requests", () => {

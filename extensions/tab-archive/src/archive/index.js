@@ -1,24 +1,18 @@
-export interface Entry {
-  readonly id: string;
-  readonly url: string;
-  readonly title: string;
-  readonly faviconUrl: string | undefined;
-  readonly cookieStoreId: string | undefined;
-  readonly archivedAt: number;
-}
+/** @import { Entry, NewEntry } from "./entry.d.ts" */
 
-export interface NewEntry {
-  readonly url: string;
-  readonly title: string;
-  readonly faviconUrl: string | undefined;
-  readonly cookieStoreId: string | undefined;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
+/**
+ * @param {unknown} value - Candidate value to check.
+ * @returns {value is Record<string, unknown>} True when `value` is a plain object record.
+ */
+function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function readOptionalString(value: unknown): string | undefined {
+/**
+ * @param {unknown} value - Candidate string value.
+ * @returns {string | undefined} Non-empty string or `undefined`.
+ */
+function readOptionalString(value) {
   if (typeof value !== "string" || value.length === 0) {
     return undefined;
   }
@@ -26,7 +20,11 @@ function readOptionalString(value: unknown): string | undefined {
   return value;
 }
 
-function parseEntry(raw: unknown): Entry | undefined {
+/**
+ * @param {unknown} raw - Raw stored archive entry.
+ * @returns {Entry | undefined} Parsed entry, or `undefined` when malformed.
+ */
+function parseEntry(raw) {
   if (!isRecord(raw)) {
     return undefined;
   }
@@ -58,12 +56,17 @@ function parseEntry(raw: unknown): Entry | undefined {
   };
 }
 
-export function parse(raw: unknown): readonly Entry[] {
+/**
+ * @param {unknown} raw - Unknown stored archive array.
+ * @returns {readonly Entry[]} Valid archive entries.
+ */
+export function parse(raw) {
   if (!Array.isArray(raw)) {
     return [];
   }
 
-  const entries: Entry[] = [];
+  /** @type {Entry[]} */
+  const entries = [];
 
   for (const item of raw) {
     const parsed = parseEntry(item);
@@ -76,7 +79,12 @@ export function parse(raw: unknown): readonly Entry[] {
   return entries;
 }
 
-export function keep(entries: readonly Entry[], retentionLimit: number): readonly Entry[] {
+/**
+ * @param {readonly Entry[]} entries - Existing archive entries.
+ * @param {number} retentionLimit - Maximum number of entries to keep.
+ * @returns {readonly Entry[]} Entries truncated to `retentionLimit`.
+ */
+export function keep(entries, retentionLimit) {
   if (retentionLimit <= 0) {
     return [];
   }
@@ -91,20 +99,22 @@ export function keep(entries: readonly Entry[], retentionLimit: number): readonl
 /**
  * Prepends newly archived tabs to the archive, replacing any older entry with the same URL so
  * re-archiving refreshes its timestamp without creating duplicates, then applies `retentionLimit`.
+ *
+ * @param {readonly Entry[]} entries - Existing archive entries.
+ * @param {readonly NewEntry[]} incoming - Newly closed tabs to record.
+ * @param {number} now - Current instant in epoch milliseconds.
+ * @param {number} retentionLimit - Maximum number of entries to keep.
+ * @param {() => string} createId - Generator for new entry IDs.
+ * @returns {readonly Entry[]} Updated archive entries.
  */
-export function record(
-  entries: readonly Entry[],
-  incoming: readonly NewEntry[],
-  now: number,
-  retentionLimit: number,
-  createId: () => string,
-): readonly Entry[] {
+export function record(entries, incoming, now, retentionLimit, createId) {
   if (incoming.length === 0) {
     return keep(entries, retentionLimit);
   }
 
-  const seenUrls = new Set<string>();
-  const added: Entry[] = [];
+  const seenUrls = new Set();
+  /** @type {Entry[]} */
+  const added = [];
 
   for (const candidate of incoming) {
     if (candidate.url.length === 0 || seenUrls.has(candidate.url)) {
@@ -122,7 +132,8 @@ export function record(
     });
   }
 
-  const combined: Entry[] = [...added];
+  /** @type {Entry[]} */
+  const combined = [...added];
 
   for (const existing of entries) {
     if (!seenUrls.has(existing.url)) {
@@ -133,8 +144,14 @@ export function record(
   return keep(combined, retentionLimit);
 }
 
-export function remove(entries: readonly Entry[], entryId: string): readonly Entry[] {
-  const remaining: Entry[] = [];
+/**
+ * @param {readonly Entry[]} entries - Existing archive entries.
+ * @param {string} entryId - ID of the entry to remove.
+ * @returns {readonly Entry[]} Entries without the removed record.
+ */
+export function remove(entries, entryId) {
+  /** @type {Entry[]} */
+  const remaining = [];
 
   for (const entry of entries) {
     if (entry.id !== entryId) {
@@ -147,8 +164,12 @@ export function remove(entries: readonly Entry[], entryId: string): readonly Ent
 
 /**
  * Filters archive entries by space-separated case-insensitive terms matched against title and URL.
+ *
+ * @param {readonly Entry[]} entries - Archive entries to filter.
+ * @param {string} query - Search query string.
+ * @returns {readonly Entry[]} Matching entries.
  */
-export function search(entries: readonly Entry[], query: string): readonly Entry[] {
+export function search(entries, query) {
   const terms = query
     .trim()
     .toLowerCase()
@@ -159,7 +180,8 @@ export function search(entries: readonly Entry[], query: string): readonly Entry
     return entries;
   }
 
-  const matches: Entry[] = [];
+  /** @type {Entry[]} */
+  const matches = [];
 
   for (const entry of entries) {
     const haystack = `${entry.title}\n${entry.url}`.toLowerCase();

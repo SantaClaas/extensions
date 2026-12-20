@@ -9,13 +9,13 @@
   },
   "action": {
     "default_title": "Tab Archive",
-    "default_popup": "popup.html",
+    "default_popup": "src/popup/popup.html",
     "default_icon": {
       "32": "icons/icon.svg"
     }
   },
   "background": {
-    "scripts": ["background.js"],
+    "scripts": ["src/background/index.js"],
     "type": "module"
   },
   "permissions": ["tabs", "alarms", "storage"],

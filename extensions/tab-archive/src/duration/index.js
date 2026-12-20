@@ -4,8 +4,12 @@ const DAY_MILLISECONDS = 86_400_000;
 
 /**
  * Formats how long ago `timestamp` occurred relative to `now` for compact UI labels.
+ *
+ * @param {number} timestamp - Past instant in epoch milliseconds.
+ * @param {number} now - Current instant in epoch milliseconds.
+ * @returns {string} Compact relative time label.
  */
-export function formatElapsed(timestamp: number, now: number): string {
+export function formatElapsed(timestamp, now) {
   const elapsed = Math.max(0, now - timestamp);
 
   if (elapsed < MINUTE_MILLISECONDS) {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createDefault, type Settings } from "../settings/index.ts";
-import { check, isWebUrl, type OpenTab } from "./index.ts";
+import { createDefault } from "../settings/index.js";
+import type { Settings } from "../settings/settings.d.ts";
+import type { OpenTab } from "./evaluation.d.ts";
+import { check, isWebUrl } from "./index.js";
 
 const NOW = 1_000_000_000;
 const TWELVE_HOURS = 43_200_000;

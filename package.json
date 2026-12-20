@@ -4,7 +4,6 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "build": "pnpm --recursive build",
     "typecheck": "tsc --project tsconfig.json && pnpm --recursive typecheck",
     "test": "pnpm guidelines:check && pnpm --recursive test",
     "lint": "oxlint",

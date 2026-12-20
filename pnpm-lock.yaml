@@ -38,9 +38,6 @@ importers:
       '@types/firefox-webext-browser':
         specifier: 143.0.1
         version: 143.0.1
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
 
 packages:
 
@@ -1489,6 +1486,7 @@ snapshots:
       '@esbuild/win32-arm64': 0.28.2
       '@esbuild/win32-ia32': 0.28.2
       '@esbuild/win32-x64': 0.28.2
+    optional: true
 
   estree-walker@3.0.3:
     dependencies:

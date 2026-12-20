@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatElapsed } from "./index.ts";
+import { formatElapsed } from "./index.js";
 
 describe("duration.formatElapsed", () => {
   const now = 1_000_000_000;

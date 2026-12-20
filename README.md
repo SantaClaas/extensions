@@ -10,7 +10,6 @@ Browser extensions built following the shared guidelines from [`SantaClaas/claas
 
 ```bash
 pnpm install
-pnpm build
 pnpm test
 pnpm lint
 pnpm format:check
@@ -19,6 +18,7 @@ pnpm typecheck
 
 ## Loading Tab Archive in Zen Browser
 
-1. Run `pnpm build`.
-2. Open `about:debugging#/runtime/this-firefox` in Zen Browser.
-3. Click **Load Temporary Add-on…** and select `extensions/tab-archive/dist/manifest.json`.
+No build step is required.
+
+1. Open `about:debugging#/runtime/this-firefox` in Zen Browser.
+2. Click **Load Temporary Add-on…** and select `extensions/tab-archive/manifest.json`.

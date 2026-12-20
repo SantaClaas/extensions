@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractHostname, isMatch, isProtected, normalize } from "./index.ts";
+import { extractHostname, isMatch, isProtected, normalize } from "./index.js";
 
 describe("domain.normalize", () => {
   it("normalizes plain hostnames and URLs", () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { keep, parse, record, remove, search, type Entry } from "./index.ts";
+import type { Entry } from "./entry.d.ts";
+import { keep, parse, record, remove, search } from "./index.js";
 
 function createIdSequence(): () => string {
   let counter = 0;

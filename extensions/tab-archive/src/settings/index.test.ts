@@ -9,7 +9,7 @@ import {
   getMilliseconds,
   parse,
   removeProtectedDomain,
-} from "./index.ts";
+} from "./index.js";
 
 describe("settings.getMilliseconds", () => {
   it("converts presets to milliseconds and off to undefined", () => {

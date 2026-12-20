@@ -1,26 +1,37 @@
+/** @import { NewEntry } from "../archive/entry.d.ts" */
+/** @import { OpenTab } from "../eligibility/evaluation.d.ts" */
+/** @import { PopupState, Request } from "../message/protocol.d.ts" */
+/** @import { Settings } from "../settings/settings.d.ts" */
 import {
   keep as keepArchive,
   record as recordArchive,
   remove as removeArchiveEntry,
-  type NewEntry,
-} from "../archive/index.ts";
-import { readNow } from "../browser/clock.ts";
-import { readEntries, readSettings, writeEntries, writeSettings } from "../browser/storage.ts";
-import { closeByIds, listOpen, openEntry } from "../browser/tab.ts";
-import { check as checkEligibility, type OpenTab } from "../eligibility/index.ts";
-import { parseRequest, type PopupState, type Request } from "../message/index.ts";
-import { addProtectedDomain, removeProtectedDomain, type Settings } from "../settings/index.ts";
+} from "../archive/index.js";
+import { readNow } from "../browser/clock.js";
+import { readEntries, readSettings, writeEntries, writeSettings } from "../browser/storage.js";
+import { closeByIds, listOpen, openEntry } from "../browser/tab.js";
+import { check as checkEligibility } from "../eligibility/index.js";
+import { parseRequest } from "../message/index.js";
+import { addProtectedDomain, removeProtectedDomain } from "../settings/index.js";
 
 const SWEEP_ALARM_NAME = "tab-archive-sweep";
 const SWEEP_PERIOD_MINUTES = 15;
 const STARTUP_DELAY_MINUTES = 1;
 
-function createEntryId(): string {
+/**
+ * @returns {string} Random UUID for a new archive entry.
+ */
+function createEntryId() {
   return crypto.randomUUID();
 }
 
-function buildNewEntries(tabs: readonly OpenTab[]): readonly NewEntry[] {
-  const entries: NewEntry[] = [];
+/**
+ * @param {readonly OpenTab[]} tabs - Eligible tabs to archive.
+ * @returns {readonly NewEntry[]} Entry payloads ready to record.
+ */
+function buildNewEntries(tabs) {
+  /** @type {NewEntry[]} */
+  const entries = [];
 
   for (const tab of tabs) {
     entries.push({
@@ -34,8 +45,13 @@ function buildNewEntries(tabs: readonly OpenTab[]): readonly NewEntry[] {
   return entries;
 }
 
-function collectIds(tabs: readonly OpenTab[]): readonly number[] {
-  const ids: number[] = [];
+/**
+ * @param {readonly OpenTab[]} tabs - Tabs to extract IDs from.
+ * @returns {readonly number[]} Browser tab IDs.
+ */
+function collectIds(tabs) {
+  /** @type {number[]} */
+  const ids = [];
 
   for (const tab of tabs) {
     ids.push(tab.id);
@@ -44,7 +60,11 @@ function collectIds(tabs: readonly OpenTab[]): readonly number[] {
   return ids;
 }
 
-async function buildState(now: number): Promise<PopupState> {
+/**
+ * @param {number} now - Current instant in epoch milliseconds.
+ * @returns {Promise<PopupState>} Complete state snapshot for the popup.
+ */
+async function buildState(now) {
   const [settings, entries, openTabs] = await Promise.all([
     readSettings(),
     readEntries(),
@@ -55,7 +75,11 @@ async function buildState(now: number): Promise<PopupState> {
   return { settings, entries, evaluation, now };
 }
 
-async function runSweep(now: number): Promise<void> {
+/**
+ * @param {number} now - Current instant in epoch milliseconds.
+ * @returns {Promise<void>} Resolves once eligible tabs are archived and closed.
+ */
+async function runSweep(now) {
   const [settings, entries, openTabs] = await Promise.all([
     readSettings(),
     readEntries(),
@@ -80,14 +104,23 @@ async function runSweep(now: number): Promise<void> {
   await closeByIds(collectIds(eligible));
 }
 
-async function saveSettings(next: Settings): Promise<void> {
+/**
+ * @param {Settings} next - Updated settings to persist.
+ * @returns {Promise<void>} Resolves once settings and retained archive are written.
+ */
+async function saveSettings(next) {
   const entries = await readEntries();
   const retained = keepArchive(entries, next.retentionLimit);
 
   await Promise.all([writeSettings(next), writeEntries(retained)]);
 }
 
-async function handleRequest(request: Request, now: number): Promise<PopupState> {
+/**
+ * @param {Request} request - Validated request from the popup.
+ * @param {number} now - Current instant in epoch milliseconds.
+ * @returns {Promise<PopupState>} Updated popup state after applying the request.
+ */
+async function handleRequest(request, now) {
   if (request.action === "get-state") {
     return buildState(now);
   }
@@ -145,7 +178,10 @@ async function handleRequest(request: Request, now: number): Promise<PopupState>
   return buildState(now);
 }
 
-async function scheduleSweepAlarm(): Promise<void> {
+/**
+ * @returns {Promise<void>} Resolves once the periodic sweep alarm is scheduled.
+ */
+async function scheduleSweepAlarm() {
   await browser.alarms.create(SWEEP_ALARM_NAME, {
     delayInMinutes: STARTUP_DELAY_MINUTES,
     periodInMinutes: SWEEP_PERIOD_MINUTES,
@@ -168,7 +204,7 @@ browser.alarms.onAlarm.addListener((alarm) => {
   void runSweep(readNow());
 });
 
-browser.runtime.onMessage.addListener((raw: unknown) => {
+browser.runtime.onMessage.addListener((raw) => {
   const request = parseRequest(raw);
 
   if (request === undefined) {

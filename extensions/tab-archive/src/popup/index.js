@@ -1,15 +1,14 @@
-import { search as searchArchive, type Entry } from "../archive/index.ts";
-import { extractHostname } from "../domain/index.ts";
-import { formatElapsed } from "../duration/index.ts";
-import type { OpenTab, ProtectedTab, ProtectionReason } from "../eligibility/index.ts";
-import type { PopupState, Request } from "../message/index.ts";
-import {
-  DEFAULT_INACTIVITY_LIMIT,
-  INACTIVITY_LIMITS,
-  type InactivityLimit,
-} from "../settings/index.ts";
+/** @import { Entry } from "../archive/entry.d.ts" */
+/** @import { OpenTab, ProtectedTab, ProtectionReason } from "../eligibility/evaluation.d.ts" */
+/** @import { PopupState, Request } from "../message/protocol.d.ts" */
+/** @import { InactivityLimit } from "../settings/settings.d.ts" */
+import { search as searchArchive } from "../archive/index.js";
+import { extractHostname } from "../domain/index.js";
+import { formatElapsed } from "../duration/index.js";
+import { DEFAULT_INACTIVITY_LIMIT, INACTIVITY_LIMITS } from "../settings/index.js";
 
-const REASON_LABELS: Readonly<Record<ProtectionReason, string>> = {
+/** @type {Readonly<Record<ProtectionReason, string>>} */
+const REASON_LABELS = {
   "archiving-disabled": "Auto-archive off",
   pinned: "Pinned",
   active: "Active tab",
@@ -20,11 +19,19 @@ const REASON_LABELS: Readonly<Record<ProtectionReason, string>> = {
   "recently-active": "Recently used",
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+/**
+ * @param {unknown} value - Candidate value to check.
+ * @returns {value is Record<string, unknown>} True when `value` is a plain object record.
+ */
+function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isPopupState(value: unknown): value is PopupState {
+/**
+ * @param {unknown} value - Candidate response from the background script.
+ * @returns {value is PopupState} True when `value` has the expected popup state shape.
+ */
+function isPopupState(value) {
   if (!isRecord(value)) {
     return false;
   }
@@ -37,7 +44,11 @@ function isPopupState(value: unknown): value is PopupState {
   );
 }
 
-function isInactivityLimit(value: string): value is InactivityLimit {
+/**
+ * @param {string} value - Select element value.
+ * @returns {value is InactivityLimit} True when `value` is a supported inactivity limit.
+ */
+function isInactivityLimit(value) {
   for (const option of INACTIVITY_LIMITS) {
     if (option === value) {
       return true;
@@ -47,7 +58,13 @@ function isInactivityLimit(value: string): value is InactivityLimit {
   return false;
 }
 
-function queryRequiredElement<T extends Element>(selector: string, constructor: new () => T): T {
+/**
+ * @template {Element} T
+ * @param {string} selector - CSS selector for the required DOM element.
+ * @param {new () => T} constructor - Expected element constructor.
+ * @returns {T} Matching element instance.
+ */
+function queryRequiredElement(selector, constructor) {
   const element = document.querySelector(selector);
 
   if (!(element instanceof constructor)) {
@@ -57,8 +74,13 @@ function queryRequiredElement<T extends Element>(selector: string, constructor: 
   return element;
 }
 
-async function sendRequest(request: Request): Promise<PopupState> {
-  const response: unknown = await browser.runtime.sendMessage(request);
+/**
+ * @param {Request} request - Request to send to the background script.
+ * @returns {Promise<PopupState>} Updated popup state returned by the background script.
+ */
+async function sendRequest(request) {
+  /** @type {unknown} */
+  const response = await browser.runtime.sendMessage(request);
 
   if (!isPopupState(response)) {
     throw new Error("Background script returned an unexpected popup state.");
@@ -67,7 +89,11 @@ async function sendRequest(request: Request): Promise<PopupState> {
   return response;
 }
 
-function createFavicon(faviconUrl: string | undefined): HTMLImageElement | undefined {
+/**
+ * @param {string | undefined} faviconUrl - Optional tab favicon URL.
+ * @returns {HTMLImageElement | undefined} Favicon element, or `undefined` when absent.
+ */
+function createFavicon(faviconUrl) {
   if (faviconUrl === undefined) {
     return undefined;
   }
@@ -84,12 +110,14 @@ function createFavicon(faviconUrl: string | undefined): HTMLImageElement | undef
   return image;
 }
 
-function createArchiveRow(
-  entry: Entry,
-  now: number,
-  onRestore: (entryId: string) => void,
-  onRemove: (entryId: string) => void,
-): HTMLLIElement {
+/**
+ * @param {Entry} entry - Archived tab entry.
+ * @param {number} now - Current instant in epoch milliseconds.
+ * @param {(entryId: string) => void} onRestore - Callback when restoring the entry.
+ * @param {(entryId: string) => void} onRemove - Callback when removing the entry.
+ * @returns {HTMLLIElement} List row element.
+ */
+function createArchiveRow(entry, now, onRestore, onRemove) {
   const item = document.createElement("li");
 
   item.className = "tab-row";
@@ -137,7 +165,12 @@ function createArchiveRow(
   return item;
 }
 
-function createEligibleRow(tab: OpenTab, now: number): HTMLLIElement {
+/**
+ * @param {OpenTab} tab - Eligible open tab.
+ * @param {number} now - Current instant in epoch milliseconds.
+ * @returns {HTMLLIElement} List row element.
+ */
+function createEligibleRow(tab, now) {
   const item = document.createElement("li");
 
   item.className = "tab-row";
@@ -169,7 +202,11 @@ function createEligibleRow(tab: OpenTab, now: number): HTMLLIElement {
   return item;
 }
 
-function createProtectedRow(protectedTab: ProtectedTab): HTMLLIElement {
+/**
+ * @param {ProtectedTab} protectedTab - Protected tab with its protection reason.
+ * @returns {HTMLLIElement} List row element.
+ */
+function createProtectedRow(protectedTab) {
   const item = document.createElement("li");
 
   item.className = "protected-row";
@@ -189,7 +226,12 @@ function createProtectedRow(protectedTab: ProtectedTab): HTMLLIElement {
   return item;
 }
 
-function createDomainRow(domain: string, onRemove: (value: string) => void): HTMLLIElement {
+/**
+ * @param {string} domain - Protected domain hostname.
+ * @param {(value: string) => void} onRemove - Callback when removing the domain.
+ * @returns {HTMLLIElement} List row element.
+ */
+function createDomainRow(domain, onRemove) {
   const item = document.createElement("li");
 
   item.className = "domain-row";
@@ -213,7 +255,10 @@ function createDomainRow(domain: string, onRemove: (value: string) => void): HTM
   return item;
 }
 
-async function initializePopup(): Promise<void> {
+/**
+ * @returns {Promise<void>} Resolves once the popup is initialized and rendered.
+ */
+async function initializePopup() {
   const statusSummary = queryRequiredElement("#status-summary", HTMLElement);
   const archiveCount = queryRequiredElement("#archive-count", HTMLElement);
   const eligibleCount = queryRequiredElement("#eligible-count", HTMLElement);
@@ -236,7 +281,11 @@ async function initializePopup(): Promise<void> {
 
   let currentState = await sendRequest({ action: "get-state" });
 
-  function renderArchive(state: PopupState, onRequest: (request: Request) => Promise<void>): void {
+  /**
+   * @param {PopupState} state - Latest popup state.
+   * @param {(request: Request) => Promise<void>} onRequest - Request dispatcher.
+   */
+  function renderArchive(state, onRequest) {
     const filtered = searchArchive(state.entries, archiveSearch.value);
 
     archiveList.replaceChildren();
@@ -262,7 +311,10 @@ async function initializePopup(): Promise<void> {
     clearArchiveButton.disabled = state.entries.length === 0;
   }
 
-  function renderSweep(state: PopupState): void {
+  /**
+   * @param {PopupState} state - Latest popup state.
+   */
+  function renderSweep(state) {
     const { eligible, protectedTabs } = state.evaluation;
 
     eligibleList.replaceChildren();
@@ -286,7 +338,11 @@ async function initializePopup(): Promise<void> {
     }
   }
 
-  function renderSettings(state: PopupState, onRequest: (request: Request) => Promise<void>): void {
+  /**
+   * @param {PopupState} state - Latest popup state.
+   * @param {(request: Request) => Promise<void>} onRequest - Request dispatcher.
+   */
+  function renderSettings(state, onRequest) {
     inactivityLimitSelect.value = state.settings.inactivityLimit;
     retentionLimitInput.value = String(state.settings.retentionLimit);
 
@@ -303,7 +359,11 @@ async function initializePopup(): Promise<void> {
     domainEmpty.hidden = state.settings.protectedDomains.length > 0;
   }
 
-  function renderState(state: PopupState, onRequest: (request: Request) => Promise<void>): void {
+  /**
+   * @param {PopupState} state - Latest popup state.
+   * @param {(request: Request) => Promise<void>} onRequest - Request dispatcher.
+   */
+  function renderState(state, onRequest) {
     statusSummary.textContent =
       state.settings.inactivityLimit === "off"
         ? "Auto-archive off"
@@ -316,12 +376,16 @@ async function initializePopup(): Promise<void> {
     renderSettings(state, onRequest);
   }
 
-  async function applyRequest(request: Request): Promise<void> {
+  /**
+   * @param {Request} request - Request to send to the background script.
+   * @returns {Promise<void>} Resolves once state is refreshed and rendered.
+   */
+  async function applyRequest(request) {
     currentState = await sendRequest(request);
     renderState(currentState, applyRequest);
   }
 
-  function saveSettings(): void {
+  function saveSettings() {
     const selected = inactivityLimitSelect.value;
     const inactivityLimit = isInactivityLimit(selected) ? selected : DEFAULT_INACTIVITY_LIMIT;
     const parsedRetention = Math.trunc(Number(retentionLimitInput.value));

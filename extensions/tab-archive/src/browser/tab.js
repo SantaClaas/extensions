@@ -1,7 +1,12 @@
-import type { Entry } from "../archive/index.ts";
-import type { OpenTab } from "../eligibility/index.ts";
+/** @import { Entry } from "../archive/entry.d.ts" */
+/** @import { OpenTab } from "../eligibility/evaluation.d.ts" */
 
-function buildOpenTab(tab: browser.tabs.Tab, fallbackNow: number): OpenTab | undefined {
+/**
+ * @param {browser.tabs.Tab} tab - Raw WebExtension tab object.
+ * @param {number} fallbackNow - Fallback instant when `lastAccessed` is absent.
+ * @returns {OpenTab | undefined} Normalized open tab, or `undefined` if ID or URL is missing.
+ */
+function buildOpenTab(tab, fallbackNow) {
   if (tab.id === undefined || tab.url === undefined) {
     return undefined;
   }
@@ -24,10 +29,14 @@ function buildOpenTab(tab: browser.tabs.Tab, fallbackNow: number): OpenTab | und
 /**
  * Queries all open tabs across every window and Zen workspace (including hidden tabs in inactive
  * workspaces, since no `hidden: false` filter is applied).
+ *
+ * @param {number} fallbackNow - Fallback instant when a tab lacks `lastAccessed`.
+ * @returns {Promise<readonly OpenTab[]>} All open tabs.
  */
-export async function listOpen(fallbackNow: number): Promise<readonly OpenTab[]> {
+export async function listOpen(fallbackNow) {
   const rawTabs = await browser.tabs.query({});
-  const tabs: OpenTab[] = [];
+  /** @type {OpenTab[]} */
+  const tabs = [];
 
   for (const raw of rawTabs) {
     const mapped = buildOpenTab(raw, fallbackNow);
@@ -40,7 +49,11 @@ export async function listOpen(fallbackNow: number): Promise<readonly OpenTab[]>
   return tabs;
 }
 
-export async function closeByIds(tabIds: readonly number[]): Promise<void> {
+/**
+ * @param {readonly number[]} tabIds - IDs of tabs to close.
+ * @returns {Promise<void>} Resolves once tabs are closed.
+ */
+export async function closeByIds(tabIds) {
   if (tabIds.length === 0) {
     return;
   }
@@ -51,8 +64,11 @@ export async function closeByIds(tabIds: readonly number[]): Promise<void> {
 /**
  * Reopens an archived entry in its original container when still available, falling back to the
  * default container if the container no longer exists.
+ *
+ * @param {Entry} entry - Archived entry to reopen.
+ * @returns {Promise<void>} Resolves once the tab is opened.
  */
-export async function openEntry(entry: Entry): Promise<void> {
+export async function openEntry(entry) {
   if (entry.cookieStoreId === undefined) {
     await browser.tabs.create({ url: entry.url });
 

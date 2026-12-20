@@ -5,12 +5,10 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.ts",
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
-    "@types/firefox-webext-browser": "143.0.1",
-    "esbuild": "0.28.2"
+    "@types/firefox-webext-browser": "143.0.1"
   }
 }
