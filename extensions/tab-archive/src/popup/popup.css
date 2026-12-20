@@ -34,14 +34,14 @@ body {
     sans-serif;
 }
 
-.top-bar {
+.top-app-bar {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   padding: 12px 14px 8px;
 }
 
-.top-bar h1 {
+.top-app-bar h1 {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
@@ -55,7 +55,7 @@ body {
   font-size: 12px;
 }
 
-.view-switcher {
+.segmented-button {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
@@ -65,7 +65,7 @@ body {
   border-radius: var(--radius-medium);
 }
 
-.view-tab {
+.segment {
   position: relative;
   display: flex;
   align-items: center;
@@ -82,19 +82,19 @@ body {
     color 120ms ease;
 }
 
-.view-tab input {
+.segment input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 
-.view-tab:has(input:checked) {
+.segment:has(input:checked) {
   background: var(--surface-elevated);
   color: var(--text);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
-.view-tab:has(input:focus-visible) {
+.segment:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -118,9 +118,9 @@ main {
   display: none;
 }
 
-body:has(.view-tab input[value="archive"]:checked) [data-panel="archive"],
-body:has(.view-tab input[value="sweep"]:checked) [data-panel="sweep"],
-body:has(.view-tab input[value="settings"]:checked) [data-panel="settings"] {
+body:has(.segment input[value="archive"]:checked) [data-panel="archive"],
+body:has(.segment input[value="sweep"]:checked) [data-panel="sweep"],
+body:has(.segment input[value="settings"]:checked) [data-panel="settings"] {
   display: block;
 }
 
@@ -150,6 +150,10 @@ select {
   font: inherit;
 }
 
+input:user-invalid {
+  border-color: var(--danger);
+}
+
 input:focus-visible,
 select:focus-visible,
 button:focus-visible {
@@ -172,39 +176,39 @@ button:disabled {
   cursor: default;
 }
 
-.button-primary {
+.filled-button {
   background: var(--accent);
   color: var(--accent-contrast);
 }
 
-.button-secondary {
+.outlined-button {
   background: var(--surface-subtle);
   border-color: var(--border);
   color: var(--text);
 }
 
-.button-ghost {
+.text-button {
   background: transparent;
   color: var(--text-muted);
 }
 
-.button-ghost:hover:not(:disabled) {
+.text-button:hover:not(:disabled) {
   background: var(--surface-subtle);
   color: var(--text);
 }
 
-.button-remove {
+.icon-button {
   padding: 4px 7px;
   background: transparent;
   color: var(--text-muted);
 }
 
-.button-remove:hover {
+.icon-button:hover {
   color: var(--danger);
   background: var(--surface-subtle);
 }
 
-.tab-list,
+.list,
 .protected-list,
 .domain-list {
   list-style: none;
@@ -215,7 +219,7 @@ button:disabled {
   gap: 4px;
 }
 
-.tab-row {
+.list-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -329,4 +333,40 @@ button:disabled {
 
 .protected-domains-section .muted {
   margin-bottom: 8px;
+}
+
+.filled-button.danger {
+  background: var(--danger);
+}
+
+.error-message {
+  margin: 0 14px 10px;
+  padding: 6px 9px;
+  border-radius: var(--radius-small);
+  background: light-dark(#fbeaea, #3a2323);
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.dialog {
+  max-width: 300px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface-elevated);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.dialog p {
+  margin: 0 0 14px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }

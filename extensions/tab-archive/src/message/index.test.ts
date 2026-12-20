@@ -24,10 +24,13 @@ describe("message.parseRequest", () => {
       domain: "github.com",
     });
     expect(
-      parseRequest({ action: "update-settings", settings: { inactivityLimit: "24h" } }),
+      parseRequest({
+        action: "update-settings",
+        settings: { inactivityLimit: "24h", retentionLimit: 100 },
+      }),
     ).toEqual({
       action: "update-settings",
-      settings: { ...createDefault(), inactivityLimit: "24h" },
+      settings: { ...createDefault(), inactivityLimit: "24h", retentionLimit: 100 },
     });
   });
 
@@ -36,5 +39,15 @@ describe("message.parseRequest", () => {
     expect(parseRequest({ action: "unknown" })).toBeUndefined();
     expect(parseRequest({ action: "restore-entry", entryId: "" })).toBeUndefined();
     expect(parseRequest({ action: "add-protected-domain" })).toBeUndefined();
+  });
+
+  it("refuses settings whose retention limit is missing or out of range instead of repairing it", () => {
+    for (const retentionLimit of [undefined, 0, 10, 49, 5001, 120.5, Number.NaN, "500"]) {
+      expect(
+        parseRequest({ action: "update-settings", settings: { retentionLimit } }),
+      ).toBeUndefined();
+    }
+
+    expect(parseRequest({ action: "update-settings", settings: null })).toBeUndefined();
   });
 });

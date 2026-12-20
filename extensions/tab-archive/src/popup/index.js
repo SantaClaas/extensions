@@ -1,15 +1,14 @@
 /** @import { Entry } from "../archive/entry.d.ts" */
 /** @import { OpenTab, ProtectedTab, ProtectionReason } from "../eligibility/evaluation.d.ts" */
 /** @import { PopupState, Request } from "../message/protocol.d.ts" */
-/** @import { InactivityLimit } from "../settings/settings.d.ts" */
 import { search as searchArchive } from "../archive/index.js";
-import { extractHostname } from "../domain/index.js";
+import { extractHostname, normalize as normalizeDomain } from "../domain/index.js";
 import { formatElapsed } from "../duration/index.js";
-import { DEFAULT_INACTIVITY_LIMIT, INACTIVITY_LIMITS } from "../settings/index.js";
+import { is as isRecord } from "../record/index.js";
+import { isInactivityLimit, readRetentionLimit } from "../settings/index.js";
 
 /** @type {Readonly<Record<ProtectionReason, string>>} */
 const REASON_LABELS = {
-  "archiving-disabled": "Auto-archive off",
   pinned: "Pinned",
   active: "Active tab",
   audible: "Playing audio",
@@ -18,14 +17,6 @@ const REASON_LABELS = {
   "protected-domain": "Protected domain",
   "recently-active": "Recently used",
 };
-
-/**
- * @param {unknown} value - Candidate value to check.
- * @returns {value is Record<string, unknown>} True when `value` is a plain object record.
- */
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * @param {unknown} value - Candidate response from the background script.
@@ -42,20 +33,6 @@ function isPopupState(value) {
     isRecord(value["evaluation"]) &&
     typeof value["now"] === "number"
   );
-}
-
-/**
- * @param {string} value - Select element value.
- * @returns {value is InactivityLimit} True when `value` is a supported inactivity limit.
- */
-function isInactivityLimit(value) {
-  for (const option of INACTIVITY_LIMITS) {
-    if (option === value) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 /**
@@ -120,7 +97,7 @@ function createFavicon(faviconUrl) {
 function createArchiveRow(entry, now, onRestore, onRemove) {
   const item = document.createElement("li");
 
-  item.className = "tab-row";
+  item.className = "list-item";
 
   const favicon = createFavicon(entry.faviconUrl);
 
@@ -153,7 +130,7 @@ function createArchiveRow(entry, now, onRestore, onRemove) {
   const removeButton = document.createElement("button");
 
   removeButton.type = "button";
-  removeButton.className = "button-remove";
+  removeButton.className = "icon-button";
   removeButton.textContent = "×";
   removeButton.setAttribute("aria-label", `Remove ${entry.title}`);
   removeButton.addEventListener("click", () => {
@@ -173,7 +150,7 @@ function createArchiveRow(entry, now, onRestore, onRemove) {
 function createEligibleRow(tab, now) {
   const item = document.createElement("li");
 
-  item.className = "tab-row";
+  item.className = "list-item";
 
   const favicon = createFavicon(tab.faviconUrl);
 
@@ -243,7 +220,7 @@ function createDomainRow(domain, onRemove) {
   const removeButton = document.createElement("button");
 
   removeButton.type = "button";
-  removeButton.className = "button-remove";
+  removeButton.className = "icon-button";
   removeButton.textContent = "×";
   removeButton.setAttribute("aria-label", `Remove ${domain}`);
   removeButton.addEventListener("click", () => {
@@ -253,6 +230,24 @@ function createDomainRow(domain, onRemove) {
   item.append(label, removeButton);
 
   return item;
+}
+
+/**
+ * @param {PopupState} state - Latest popup state.
+ * @returns {string} Summary of what a manual sweep would archive.
+ */
+function describeSweep(state) {
+  const count = state.evaluation.eligible.length;
+
+  if (count === 0) {
+    return "No tabs are ready to archive.";
+  }
+
+  const tabs = count === 1 ? "tab" : "tabs";
+
+  return state.settings.inactivityLimit === "off"
+    ? `${String(count)} ${tabs} can be archived.`
+    : `${String(count)} unused ${tabs} ready to archive.`;
 }
 
 /**
@@ -278,8 +273,52 @@ async function initializePopup() {
   const domainInput = queryRequiredElement("#domain-input", HTMLInputElement);
   const domainList = queryRequiredElement("#domain-list", HTMLUListElement);
   const domainEmpty = queryRequiredElement("#domain-empty", HTMLElement);
+  const errorMessage = queryRequiredElement("#error-message", HTMLElement);
+  const confirmationDialog = queryRequiredElement("#confirmation-dialog", HTMLDialogElement);
+  const confirmationMessage = queryRequiredElement("#confirmation-message", HTMLElement);
+  const confirmationButton = queryRequiredElement("#confirmation-button", HTMLButtonElement);
 
-  let currentState = await sendRequest({ action: "get-state" });
+  /**
+   * @param {string} message - What went wrong, for the user.
+   */
+  function showError(message) {
+    errorMessage.textContent = message;
+    errorMessage.hidden = false;
+  }
+
+  /**
+   * Asks before a change that deletes archive entries. `window.confirm` isn't available in
+   * extension popups, so this uses the page's own `<dialog>`.
+   *
+   * @param {string} message - What will be deleted.
+   * @param {string} confirmLabel - Label of the button that goes ahead.
+   * @returns {Promise<boolean>} True when the user chose to go ahead.
+   */
+  function askConfirmation(message, confirmLabel) {
+    confirmationMessage.textContent = message;
+    confirmationButton.textContent = confirmLabel;
+    confirmationDialog.returnValue = "cancel";
+    confirmationDialog.showModal();
+
+    return new Promise((resolve) => {
+      confirmationDialog.addEventListener(
+        "close",
+        () => {
+          resolve(confirmationDialog.returnValue === "confirm");
+        },
+        { once: true },
+      );
+    });
+  }
+
+  /** @type {PopupState} */
+  let currentState;
+  try {
+    currentState = await sendRequest({ action: "get-state" });
+  } catch {
+    showError("Tab Archive couldn't load. Close and reopen this popup to try again.");
+    return;
+  }
 
   /**
    * @param {PopupState} state - Latest popup state.
@@ -325,10 +364,7 @@ async function initializePopup() {
 
     eligibleEmpty.hidden = eligible.length > 0;
     sweepNowButton.disabled = eligible.length === 0;
-    sweepDescription.textContent =
-      eligible.length === 0
-        ? "No tabs are ready to archive."
-        : `${String(eligible.length)} unused ${eligible.length === 1 ? "tab" : "tabs"} ready to archive.`;
+    sweepDescription.textContent = describeSweep(state);
 
     protectedSummary.textContent = `Protected tabs (${String(protectedTabs.length)})`;
     protectedList.replaceChildren();
@@ -381,23 +417,63 @@ async function initializePopup() {
    * @returns {Promise<void>} Resolves once state is refreshed and rendered.
    */
   async function applyRequest(request) {
-    currentState = await sendRequest(request);
+    /** @type {PopupState} */
+    let state;
+    try {
+      state = await sendRequest(request);
+    } catch {
+      showError("That didn't work. Try again, or reopen this popup.");
+      return;
+    }
+
+    errorMessage.hidden = true;
+    currentState = state;
     renderState(currentState, applyRequest);
   }
 
-  function saveSettings() {
+  async function saveSettings() {
     const selected = inactivityLimitSelect.value;
-    const inactivityLimit = isInactivityLimit(selected) ? selected : DEFAULT_INACTIVITY_LIMIT;
-    const parsedRetention = Math.trunc(Number(retentionLimitInput.value));
+    const retentionLimit = readRetentionLimit(retentionLimitInput.valueAsNumber);
 
-    void applyRequest({
+    // A cleared or out-of-range field is shown as invalid and never saved, so it can't shrink the
+    // archive by accident.
+    if (!isInactivityLimit(selected) || retentionLimit === undefined) {
+      retentionLimitInput.reportValidity();
+      return;
+    }
+
+    const deletedCount = currentState.entries.length - retentionLimit;
+
+    if (deletedCount > 0) {
+      const isConfirmed = await askConfirmation(
+        `Keeping up to ${String(retentionLimit)} entries deletes the ${String(deletedCount)} oldest archived ${deletedCount === 1 ? "tab" : "tabs"}.`,
+        "Delete",
+      );
+
+      if (!isConfirmed) {
+        retentionLimitInput.value = String(currentState.settings.retentionLimit);
+        return;
+      }
+    }
+
+    await applyRequest({
       action: "update-settings",
-      settings: {
-        ...currentState.settings,
-        inactivityLimit,
-        retentionLimit: parsedRetention,
-      },
+      settings: { ...currentState.settings, inactivityLimit: selected, retentionLimit },
     });
+  }
+
+  async function clearArchive() {
+    const count = currentState.entries.length;
+    const isConfirmed = await askConfirmation(
+      `Delete all ${String(count)} archived ${count === 1 ? "tab" : "tabs"}? This can't be undone.`,
+      "Delete all",
+    );
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    await applyRequest({ action: "clear-archive" });
   }
 
   archiveSearch.addEventListener("input", () => {
@@ -405,7 +481,7 @@ async function initializePopup() {
   });
 
   clearArchiveButton.addEventListener("click", () => {
-    void applyRequest({ action: "clear-archive" });
+    void clearArchive();
   });
 
   sweepNowButton.addEventListener("click", () => {
@@ -413,24 +489,37 @@ async function initializePopup() {
   });
 
   inactivityLimitSelect.addEventListener("change", () => {
-    saveSettings();
+    void saveSettings();
   });
 
   retentionLimitInput.addEventListener("change", () => {
-    saveSettings();
+    void saveSettings();
+  });
+
+  domainInput.addEventListener("input", () => {
+    domainInput.setCustomValidity("");
   });
 
   domainForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const value = domainInput.value.trim();
+    const domain = normalizeDomain(domainInput.value);
 
-    if (value.length === 0) {
+    // The input is kept, with a message, until it is a domain that can be added.
+    if (domain === undefined) {
+      domainInput.setCustomValidity("Enter a domain, such as example.com.");
+      domainInput.reportValidity();
+      return;
+    }
+
+    if (currentState.settings.protectedDomains.includes(domain)) {
+      domainInput.setCustomValidity(`${domain} is already protected.`);
+      domainInput.reportValidity();
       return;
     }
 
     domainInput.value = "";
-    void applyRequest({ action: "add-protected-domain", domain: value });
+    void applyRequest({ action: "add-protected-domain", domain });
   });
 
   renderState(currentState, applyRequest);

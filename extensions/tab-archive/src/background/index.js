@@ -12,11 +12,15 @@ import { readEntries, readSettings, writeEntries, writeSettings } from "../brows
 import { closeByIds, listOpen, openEntry } from "../browser/tab.js";
 import { check as checkEligibility } from "../eligibility/index.js";
 import { parseRequest } from "../message/index.js";
+import { create as createQueue } from "../queue/index.js";
 import { addProtectedDomain, removeProtectedDomain } from "../settings/index.js";
 
 const SWEEP_ALARM_NAME = "tab-archive-sweep";
 const SWEEP_PERIOD_MINUTES = 15;
 const STARTUP_DELAY_MINUTES = 1;
+
+// Every read-change-write of stored data runs through this queue (see `queue.create`).
+const runInOrder = createQueue();
 
 /**
  * @returns {string} Random UUID for a new archive entry.
@@ -76,15 +80,12 @@ async function buildState(now) {
 }
 
 /**
+ * @param {Settings} settings - Current settings.
  * @param {number} now - Current instant in epoch milliseconds.
  * @returns {Promise<void>} Resolves once eligible tabs are archived and closed.
  */
-async function runSweep(now) {
-  const [settings, entries, openTabs] = await Promise.all([
-    readSettings(),
-    readEntries(),
-    listOpen(now),
-  ]);
+async function runSweep(settings, now) {
+  const [entries, openTabs] = await Promise.all([readEntries(), listOpen(now)]);
   const { eligible } = checkEligibility(openTabs, settings, now);
 
   if (eligible.length === 0) {
@@ -102,6 +103,22 @@ async function runSweep(now) {
 
   await writeEntries(updatedEntries);
   await closeByIds(collectIds(eligible));
+}
+
+/**
+ * The sweep the alarm starts. With the inactivity limit off, only a manual sweep archives tabs.
+ *
+ * @param {number} now - Current instant in epoch milliseconds.
+ * @returns {Promise<void>} Resolves once eligible tabs are archived and closed.
+ */
+async function runAutomaticSweep(now) {
+  const settings = await readSettings();
+
+  if (settings.inactivityLimit === "off") {
+    return;
+  }
+
+  await runSweep(settings, now);
 }
 
 /**
@@ -126,7 +143,7 @@ async function handleRequest(request, now) {
   }
 
   if (request.action === "sweep-now") {
-    await runSweep(now);
+    await runSweep(await readSettings(), now);
 
     return buildState(now);
   }
@@ -201,7 +218,11 @@ browser.alarms.onAlarm.addListener((alarm) => {
     return;
   }
 
-  void runSweep(readNow());
+  const now = readNow();
+
+  runInOrder(() => runAutomaticSweep(now)).catch((error) => {
+    console.error("Tab Archive: the automatic sweep failed.", error);
+  });
 });
 
 browser.runtime.onMessage.addListener((raw) => {
@@ -211,5 +232,7 @@ browser.runtime.onMessage.addListener((raw) => {
     return false;
   }
 
-  return handleRequest(request, readNow());
+  const now = readNow();
+
+  return runInOrder(() => handleRequest(request, now));
 });

@@ -12,7 +12,6 @@ export interface OpenTab {
 }
 
 export type ProtectionReason =
-  | "archiving-disabled"
   | "pinned"
   | "active"
   | "audible"

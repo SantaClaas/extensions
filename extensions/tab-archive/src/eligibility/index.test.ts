@@ -69,16 +69,23 @@ describe("eligibility.check", () => {
     ]);
   });
 
-  it("marks otherwise eligible tabs as archiving-disabled when inactivityLimit is off", () => {
+  it("ignores how recently a tab was used when inactivityLimit is off, for a manual sweep", () => {
     const settings: Settings = {
       ...createDefault(),
       inactivityLimit: "off",
     };
 
-    const result = check([createTab({ id: 10 })], settings, NOW);
+    const result = check(
+      [
+        createTab({ id: 10, lastAccessed: NOW - 1000 }),
+        createTab({ id: 11, lastAccessed: NOW - 5000 }),
+        createTab({ id: 12, isPinned: true }),
+      ],
+      settings,
+      NOW,
+    );
 
-    expect(result.eligible).toEqual([]);
-    expect(result.protectedTabs).toHaveLength(1);
-    expect(result.protectedTabs[0]?.reason).toBe("archiving-disabled");
+    expect(result.eligible.map((tab) => tab.id)).toEqual([11, 10]);
+    expect(result.protectedTabs.map((item) => item.reason)).toEqual(["pinned"]);
   });
 });

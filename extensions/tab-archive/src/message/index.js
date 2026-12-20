@@ -1,13 +1,6 @@
 /** @import { Request } from "./protocol.d.ts" */
-import { parse as parseSettings } from "../settings/index.js";
-
-/**
- * @param {unknown} value - Candidate value to check.
- * @returns {value is Record<string, unknown>} True when `value` is a plain object record.
- */
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+import { is as isRecord } from "../record/index.js";
+import { parse as parseSettings, readRetentionLimit } from "../settings/index.js";
 
 /**
  * @param {Record<string, unknown>} record - Parsed message object.
@@ -22,6 +15,27 @@ function readNonEmptyString(record, key) {
   }
 
   return value;
+}
+
+/**
+ * Settings the user just chose are refused rather than repaired when the retention limit is out of
+ * range, since repairing it could silently drop archive entries.
+ *
+ * @param {unknown} raw - Raw settings sent with an `update-settings` request.
+ * @returns {Request | undefined} Validated request, or `undefined` when malformed.
+ */
+function parseUpdateSettings(raw) {
+  if (!isRecord(raw)) {
+    return undefined;
+  }
+
+  const retentionLimit = readRetentionLimit(raw["retentionLimit"]);
+
+  if (retentionLimit === undefined) {
+    return undefined;
+  }
+
+  return { action: "update-settings", settings: { ...parseSettings(raw), retentionLimit } };
 }
 
 /**
@@ -54,7 +68,7 @@ export function parseRequest(raw) {
   }
 
   if (action === "update-settings") {
-    return { action, settings: parseSettings(raw["settings"]) };
+    return parseUpdateSettings(raw["settings"]);
   }
 
   return undefined;

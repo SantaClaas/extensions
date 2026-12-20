@@ -20,7 +20,8 @@ export function isWebUrl(url) {
 /**
  * @param {OpenTab} tab - Open tab to evaluate.
  * @param {Settings} settings - Active archive settings.
- * @param {number | undefined} limitMilliseconds - Inactivity limit in milliseconds, or `undefined` when off.
+ * @param {number | undefined} limitMilliseconds - Inactivity limit in milliseconds, or `undefined`
+ *   when off, in which case how recently a tab was used doesn't protect it.
  * @param {number} now - Current instant in epoch milliseconds.
  * @returns {ProtectionReason | undefined} First protection reason, or `undefined` when eligible.
  */
@@ -49,11 +50,7 @@ function findProtectionReason(tab, settings, limitMilliseconds, now) {
     return "protected-domain";
   }
 
-  if (limitMilliseconds === undefined) {
-    return "archiving-disabled";
-  }
-
-  if (now - tab.lastAccessed < limitMilliseconds) {
+  if (limitMilliseconds !== undefined && now - tab.lastAccessed < limitMilliseconds) {
     return "recently-active";
   }
 
@@ -62,7 +59,8 @@ function findProtectionReason(tab, settings, limitMilliseconds, now) {
 
 /**
  * Classifies open tabs into eligible tabs (ordered oldest-accessed first) and protected tabs with
- * the first rule that kept each tab open.
+ * the first rule that kept each tab open. With the inactivity limit off, every tab no other rule
+ * protects is eligible: only a manual sweep runs then, after the user saw the list.
  *
  * @param {readonly OpenTab[]} tabs - Open browser tabs.
  * @param {Settings} settings - Active archive settings.

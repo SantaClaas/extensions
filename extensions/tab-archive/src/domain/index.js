@@ -2,8 +2,10 @@ const MAX_HOSTNAME_LENGTH = 253;
 const HOSTNAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/u;
 
 /**
- * Strips protocol, wildcard prefix, path, port, and surrounding dots from user input, returning a
- * normalized lowercase hostname or `undefined` if the input is not a valid domain.
+ * Turns user input (a hostname, a `*.` wildcard, or a URL with a path or port) into the
+ * normalized lowercase hostname a tab URL would have, or `undefined` if it is not a valid domain.
+ * Non-ASCII domains become their ASCII (punycode) form through `URL`, which is the form
+ * `URL.hostname` gives for open tabs, so `münchen.de` matches tabs on `xn--mnchen-3ya.de`.
  *
  * @param {string} raw - Raw domain or URL entered by the user.
  * @returns {string | undefined} Normalized lowercase hostname, or `undefined` when invalid.
@@ -11,47 +13,31 @@ const HOSTNAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-
 export function normalize(raw) {
   let candidate = raw.trim().toLowerCase();
 
-  if (candidate.length === 0) {
-    return undefined;
-  }
-
-  if (candidate.includes("://")) {
-    const parsed = URL.parse(candidate);
-
-    if (parsed === null) {
-      return undefined;
-    }
-
-    candidate = parsed.hostname.toLowerCase();
-  }
-
   if (candidate.startsWith("*.")) {
     candidate = candidate.slice(2);
   }
 
-  const slashIndex = candidate.indexOf("/");
-
-  if (slashIndex !== -1) {
-    candidate = candidate.slice(0, slashIndex);
+  if (!candidate.includes("://")) {
+    candidate = `https://${candidate.replaceAll(/^\.+/gu, "")}`;
   }
 
-  const colonIndex = candidate.indexOf(":");
+  const parsed = URL.parse(candidate);
 
-  if (colonIndex !== -1) {
-    candidate = candidate.slice(0, colonIndex);
-  }
-
-  candidate = candidate.replaceAll(/^\.+|\.+$/gu, "");
-
-  if (candidate.length === 0 || candidate.length > MAX_HOSTNAME_LENGTH) {
+  if (parsed === null) {
     return undefined;
   }
 
-  if (!HOSTNAME_PATTERN.test(candidate)) {
+  const hostname = parsed.hostname.replaceAll(/^\.+|\.+$/gu, "");
+
+  if (hostname.length === 0 || hostname.length > MAX_HOSTNAME_LENGTH) {
     return undefined;
   }
 
-  return candidate;
+  if (!HOSTNAME_PATTERN.test(hostname)) {
+    return undefined;
+  }
+
+  return hostname;
 }
 
 /**

@@ -7,27 +7,29 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <header class="top-bar">
+    <header class="top-app-bar">
       <h1>Tab Archive</h1>
       <p id="status-summary" class="status-summary"></p>
     </header>
 
-    <nav class="view-switcher" aria-label="Sections">
-      <label class="view-tab">
+    <nav class="segmented-button" aria-label="Sections">
+      <label class="segment">
         <input type="radio" name="view" value="archive" checked />
         <span>Archive</span>
         <span id="archive-count" class="badge">0</span>
       </label>
-      <label class="view-tab">
+      <label class="segment">
         <input type="radio" name="view" value="sweep" />
         <span>Sweep</span>
         <span id="eligible-count" class="badge">0</span>
       </label>
-      <label class="view-tab">
+      <label class="segment">
         <input type="radio" name="view" value="settings" />
         <span>Settings</span>
       </label>
     </nav>
+
+    <p id="error-message" class="error-message" role="alert" hidden></p>
 
     <main>
       <section class="panel" data-panel="archive" aria-label="Archived tabs">
@@ -38,18 +40,18 @@
             placeholder="Search archived tabs…"
             aria-label="Search archived tabs"
           />
-          <button id="clear-archive-button" type="button" class="button-ghost">Clear</button>
+          <button id="clear-archive-button" type="button" class="text-button">Clear</button>
         </div>
-        <ul id="archive-list" class="tab-list"></ul>
+        <ul id="archive-list" class="list"></ul>
         <p id="archive-empty" class="empty-state" hidden>No archived tabs yet.</p>
       </section>
 
       <section class="panel" data-panel="sweep" aria-label="Manual sweep preview">
         <div class="sweep-header">
           <p id="sweep-description" class="muted"></p>
-          <button id="sweep-now-button" type="button" class="button-primary">Archive now</button>
+          <button id="sweep-now-button" type="button" class="filled-button">Archive now</button>
         </div>
-        <ul id="eligible-list" class="tab-list"></ul>
+        <ul id="eligible-list" class="list"></ul>
         <p id="eligible-empty" class="empty-state" hidden>All open tabs are active or protected.</p>
         <details id="protected-details" class="protected-details">
           <summary id="protected-summary">Protected tabs</summary>
@@ -66,7 +68,7 @@
               <option value="24h">24 hours</option>
               <option value="7d">7 days</option>
               <option value="30d">30 days</option>
-              <option value="off">Off (manual only)</option>
+              <option value="off">Never (archive manually)</option>
             </select>
           </label>
 
@@ -78,7 +80,6 @@
               type="number"
               min="50"
               max="5000"
-              step="50"
               required
             />
           </label>
@@ -95,13 +96,23 @@
               aria-label="Domain to protect"
               required
             />
-            <button type="submit" class="button-secondary">Add</button>
+            <button type="submit" class="outlined-button">Add</button>
           </form>
           <ul id="domain-list" class="domain-list"></ul>
           <p id="domain-empty" class="empty-state" hidden>No protected domains.</p>
         </div>
       </section>
     </main>
+
+    <dialog id="confirmation-dialog" class="dialog" aria-labelledby="confirmation-message">
+      <form method="dialog">
+        <p id="confirmation-message"></p>
+        <div class="dialog-actions">
+          <button value="cancel" class="text-button" autofocus>Cancel</button>
+          <button id="confirmation-button" value="confirm" class="filled-button danger"></button>
+        </div>
+      </form>
+    </dialog>
 
     <script type="module" src="index.js"></script>
   </body>

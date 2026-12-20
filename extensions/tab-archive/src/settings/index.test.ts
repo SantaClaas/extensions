@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_INACTIVITY_LIMIT,
   DEFAULT_RETENTION_LIMIT,
+  INACTIVITY_LIMITS,
   MAX_RETENTION_LIMIT,
   MIN_RETENTION_LIMIT,
   addProtectedDomain,
   createDefault,
   getMilliseconds,
+  isInactivityLimit,
   parse,
+  readRetentionLimit,
   removeProtectedDomain,
 } from "./index.js";
 
@@ -71,5 +74,36 @@ describe("settings protected domain mutations", () => {
 
     expect(ignored.protectedDomains).toEqual(["docs.github.com"]);
     expect(removeProtectedDomain(ignored, "docs.github.com").protectedDomains).toEqual([]);
+  });
+});
+
+describe("settings.readRetentionLimit", () => {
+  it("accepts integers in range and refuses everything else without repairing it", () => {
+    expect(readRetentionLimit(MIN_RETENTION_LIMIT)).toBe(MIN_RETENTION_LIMIT);
+    expect(readRetentionLimit(1000)).toBe(1000);
+    expect(readRetentionLimit(MAX_RETENTION_LIMIT)).toBe(MAX_RETENTION_LIMIT);
+
+    for (const raw of [
+      Number.NaN,
+      0,
+      MIN_RETENTION_LIMIT - 1,
+      MAX_RETENTION_LIMIT + 1,
+      99.5,
+      "500",
+      null,
+    ]) {
+      expect(readRetentionLimit(raw)).toBeUndefined();
+    }
+  });
+});
+
+describe("settings.isInactivityLimit", () => {
+  it("accepts every preset and refuses other values", () => {
+    for (const limit of INACTIVITY_LIMITS) {
+      expect(isInactivityLimit(limit)).toBe(true);
+    }
+
+    expect(isInactivityLimit("99h")).toBe(false);
+    expect(isInactivityLimit(null)).toBe(false);
   });
 });

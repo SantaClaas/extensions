@@ -1,5 +1,7 @@
 /** @import { InactivityLimit, Settings } from "./settings.d.ts" */
 import { normalize as normalizeDomain } from "../domain/index.js";
+import { DAY_MILLISECONDS, HOUR_MILLISECONDS } from "../duration/index.js";
+import { is as isRecord } from "../record/index.js";
 
 /** @type {readonly InactivityLimit[]} */
 export const INACTIVITY_LIMITS = ["12h", "24h", "7d", "30d", "off"];
@@ -11,31 +13,42 @@ export const MIN_RETENTION_LIMIT = 50;
 export const MAX_RETENTION_LIMIT = 5000;
 export const DEFAULT_RETENTION_LIMIT = 500;
 
-const HOURS_TO_MILLISECONDS = 3_600_000;
-const DAYS_TO_MILLISECONDS = 86_400_000;
-
 /** @type {Readonly<Record<Exclude<InactivityLimit, "off">, number>>} */
 const LIMIT_MILLISECONDS = {
-  "12h": 12 * HOURS_TO_MILLISECONDS,
-  "24h": 24 * HOURS_TO_MILLISECONDS,
-  "7d": 7 * DAYS_TO_MILLISECONDS,
-  "30d": 30 * DAYS_TO_MILLISECONDS,
+  "12h": 12 * HOUR_MILLISECONDS,
+  "24h": 24 * HOUR_MILLISECONDS,
+  "7d": 7 * DAY_MILLISECONDS,
+  "30d": 30 * DAY_MILLISECONDS,
 };
-
-/**
- * @param {unknown} value - Candidate value to check.
- * @returns {value is Record<string, unknown>} True when `value` is a plain object record.
- */
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * @param {unknown} value - Candidate value to check.
  * @returns {value is InactivityLimit} True when `value` is a valid inactivity limit preset.
  */
-function isInactivityLimit(value) {
-  return value === "12h" || value === "24h" || value === "7d" || value === "30d" || value === "off";
+export function isInactivityLimit(value) {
+  return INACTIVITY_LIMITS.some((limit) => limit === value);
+}
+
+/**
+ * Reads a retention limit the user or a message chose, without repairing it: unlike stored data,
+ * a value someone is entering right now is refused when out of range, so a cleared or mistyped
+ * field can never shrink the archive.
+ *
+ * @param {unknown} raw - Candidate retention limit, such as a number field's `valueAsNumber`
+ *   (`NaN` when the field is empty).
+ * @returns {number | undefined} The retention limit, or `undefined` when it is not an integer
+ *   between the minimum and maximum.
+ */
+export function readRetentionLimit(raw) {
+  if (typeof raw !== "number" || !Number.isInteger(raw)) {
+    return undefined;
+  }
+
+  if (raw < MIN_RETENTION_LIMIT || raw > MAX_RETENTION_LIMIT) {
+    return undefined;
+  }
+
+  return raw;
 }
 
 /**

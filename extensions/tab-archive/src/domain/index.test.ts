@@ -7,6 +7,13 @@ describe("domain.normalize", () => {
     expect(normalize("https://Mail.Google.com/mail/u/0/#inbox")).toBe("mail.google.com");
     expect(normalize("*.example.org:8443/path")).toBe("example.org");
     expect(normalize(".docs.zen-browser.app.")).toBe("docs.zen-browser.app");
+    expect(normalize("localhost:3000")).toBe("localhost");
+  });
+
+  it("converts non-ASCII domains to the punycode form tab URLs have", () => {
+    expect(normalize("münchen.de")).toBe("xn--mnchen-3ya.de");
+    expect(normalize("https://München.de/")).toBe("xn--mnchen-3ya.de");
+    expect(normalize("*.bücher.example")).toBe("xn--bcher-kva.example");
   });
 
   it("rejects empty and invalid domains", () => {
@@ -16,6 +23,8 @@ describe("domain.normalize", () => {
     expect(normalize("-invalid.com")).toBeUndefined();
     expect(normalize("invalid-.com")).toBeUndefined();
     expect(normalize("http://")).toBeUndefined();
+    expect(normalize("*.")).toBeUndefined();
+    expect(normalize("...")).toBeUndefined();
   });
 });
 

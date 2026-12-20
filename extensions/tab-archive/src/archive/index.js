@@ -1,12 +1,5 @@
 /** @import { Entry, NewEntry } from "./entry.d.ts" */
-
-/**
- * @param {unknown} value - Candidate value to check.
- * @returns {value is Record<string, unknown>} True when `value` is a plain object record.
- */
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+import { is as isRecord } from "../record/index.js";
 
 /**
  * @param {unknown} value - Candidate string value.
