@@ -1,0 +1,57 @@
+# Monorepo of browser extensions under extensions/*.
+packages:
+  - extensions/*
+
+# Supply-chain settings matching SantaClaas/claas.dev.
+# A version has to be a week old before it installs, so a broken or compromised release has time to
+# be found and pulled first.
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+minimumReleaseAgeExclude:
+  # Published by the repository owner on 2026-12-20; remove once a week old.
+  - "@claas.dev/configuration@0.2.1"
+  - "@claas.dev/guidelines@0.1.0"
+  - "@claas.dev/oxlint-plugin@0.2.1"
+  # Released on 2026-12-17; matches SantaClaas/claas.dev. Remove once a week old.
+  - "typescript@7.1.2"
+  - "@typescript/typescript-aix-ppc64@7.1.2"
+  - "@typescript/typescript-android-arm64@7.1.2"
+  - "@typescript/typescript-darwin-arm64@7.1.2"
+  - "@typescript/typescript-darwin-x64@7.1.2"
+  - "@typescript/typescript-freebsd-arm64@7.1.2"
+  - "@typescript/typescript-freebsd-x64@7.1.2"
+  - "@typescript/typescript-linux-arm@7.1.2"
+  - "@typescript/typescript-linux-arm64@7.1.2"
+  - "@typescript/typescript-linux-loong64@7.1.2"
+  - "@typescript/typescript-linux-mips64el@7.1.2"
+  - "@typescript/typescript-linux-ppc64@7.1.2"
+  - "@typescript/typescript-linux-riscv64@7.1.2"
+  - "@typescript/typescript-linux-s390x@7.1.2"
+  - "@typescript/typescript-linux-x64@7.1.2"
+  - "@typescript/typescript-netbsd-arm64@7.1.2"
+  - "@typescript/typescript-netbsd-x64@7.1.2"
+  - "@typescript/typescript-openbsd-arm64@7.1.2"
+  - "@typescript/typescript-openbsd-x64@7.1.2"
+  - "@typescript/typescript-sunos-x64@7.1.2"
+  - "@typescript/typescript-win32-arm64@7.1.2"
+  - "@typescript/typescript-win32-x64@7.1.2"
+minimumReleaseAgeExcludePrune: true
+
+# A package's trust (provenance, a trusted publisher) can't drop between its releases.
+trustPolicy: no-downgrade
+
+# Dependencies of dependencies come from the registry, not from Git or a URL.
+blockExoticSubdeps: true
+
+# Only packages explicitly listed here may run install scripts.
+strictDepBuilds: true
+allowBuilds:
+  esbuild: true
+
+engineStrict: true
+
+# Versions are saved exact.
+savePrefix: ""
+
+pmOnFail: error

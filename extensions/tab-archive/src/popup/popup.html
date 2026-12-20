@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tab Archive</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="top-bar">
+      <h1>Tab Archive</h1>
+      <p id="status-summary" class="status-summary"></p>
+    </header>
+
+    <nav class="view-switcher" aria-label="Sections">
+      <label class="view-tab">
+        <input type="radio" name="view" value="archive" checked />
+        <span>Archive</span>
+        <span id="archive-count" class="badge">0</span>
+      </label>
+      <label class="view-tab">
+        <input type="radio" name="view" value="sweep" />
+        <span>Sweep</span>
+        <span id="eligible-count" class="badge">0</span>
+      </label>
+      <label class="view-tab">
+        <input type="radio" name="view" value="settings" />
+        <span>Settings</span>
+      </label>
+    </nav>
+
+    <main>
+      <section class="panel" data-panel="archive" aria-label="Archived tabs">
+        <div class="archive-toolbar">
+          <input
+            id="archive-search"
+            type="search"
+            placeholder="Search archived tabs…"
+            aria-label="Search archived tabs"
+          />
+          <button id="clear-archive-button" type="button" class="button-ghost">Clear</button>
+        </div>
+        <ul id="archive-list" class="tab-list"></ul>
+        <p id="archive-empty" class="empty-state" hidden>No archived tabs yet.</p>
+      </section>
+
+      <section class="panel" data-panel="sweep" aria-label="Manual sweep preview">
+        <div class="sweep-header">
+          <p id="sweep-description" class="muted"></p>
+          <button id="sweep-now-button" type="button" class="button-primary">Archive now</button>
+        </div>
+        <ul id="eligible-list" class="tab-list"></ul>
+        <p id="eligible-empty" class="empty-state" hidden>All open tabs are active or protected.</p>
+        <details id="protected-details" class="protected-details">
+          <summary id="protected-summary">Protected tabs</summary>
+          <ul id="protected-list" class="protected-list"></ul>
+        </details>
+      </section>
+
+      <section class="panel" data-panel="settings" aria-label="Settings">
+        <form id="settings-form" class="settings-form">
+          <label class="field">
+            <span>Archive unused tabs after</span>
+            <select id="inactivity-limit" name="inactivityLimit">
+              <option value="12h">12 hours</option>
+              <option value="24h">24 hours</option>
+              <option value="7d">7 days</option>
+              <option value="30d">30 days</option>
+              <option value="off">Off (manual only)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Keep up to (archived entries)</span>
+            <input
+              id="retention-limit"
+              name="retentionLimit"
+              type="number"
+              min="50"
+              max="5000"
+              step="50"
+              required
+            />
+          </label>
+        </form>
+
+        <div class="protected-domains-section">
+          <h2>Protected domains</h2>
+          <p class="muted">Tabs on these domains and their subdomains are never archived.</p>
+          <form id="domain-form" class="domain-form">
+            <input
+              id="domain-input"
+              type="text"
+              placeholder="example.com"
+              aria-label="Domain to protect"
+              required
+            />
+            <button type="submit" class="button-secondary">Add</button>
+          </form>
+          <ul id="domain-list" class="domain-list"></ul>
+          <p id="domain-empty" class="empty-state" hidden>No protected domains.</p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

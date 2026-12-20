@@ -1,0 +1,29 @@
+{
+  "name": "extensions",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm --recursive build",
+    "typecheck": "tsc --project tsconfig.json && pnpm --recursive typecheck",
+    "test": "pnpm guidelines:check && pnpm --recursive test",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "guidelines": "claas-dev-guidelines sync",
+    "guidelines:check": "claas-dev-guidelines sync --check"
+  },
+  "devDependencies": {
+    "@claas.dev/configuration": "0.2.1",
+    "@claas.dev/guidelines": "0.1.0",
+    "@types/node": "26.6.12",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
