@@ -1,7 +1,7 @@
 name: Sign and release Tab Archive
 
 # Signs an unlisted .xpi through Mozilla Add-ons (AMO) and publishes it as a GitHub Release when a
-# `tab-archive-v<version>` tag is pushed (see docs/releasing.md).
+# `tab-archive-<version>` tag is pushed (see docs/releasing.md).
 #
 # Security boundaries:
 # - Verification runs first without secrets.
@@ -13,7 +13,7 @@ name: Sign and release Tab Archive
 on:
   push:
     tags:
-      - "tab-archive-v*"
+      - "tab-archive-[0-9]*"
 
 permissions: {}
 
@@ -44,7 +44,7 @@ jobs:
         env:
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          EXPECTED_VERSION="${TAG_NAME#tab-archive-v}"
+          EXPECTED_VERSION="${TAG_NAME#tab-archive-}"
           MANIFEST_VERSION="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; console.log(JSON.parse(readFileSync("extensions/tab-archive/manifest.json", "utf8")).version);')"
           PACKAGE_VERSION="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; console.log(JSON.parse(readFileSync("extensions/tab-archive/package.json", "utf8")).version);')"
           if [ "$MANIFEST_VERSION" != "$EXPECTED_VERSION" ] || [ "$PACKAGE_VERSION" != "$EXPECTED_VERSION" ]; then
@@ -61,7 +61,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Configure the `amo` environment in GitHub repository settings to allow only `tab-archive-v*`
+    # Configure the `amo` environment in GitHub repository settings to allow only `tab-archive-*`
     # tags (and optionally require manual reviewer approval) and store AMO_JWT_ISSUER and
     # AMO_JWT_SECRET as environment secrets.
     environment: amo

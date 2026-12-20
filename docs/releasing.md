@@ -6,7 +6,7 @@ Extensions are signed through Mozilla Add-ons (AMO) on the **unlisted** channel 
 
 1. Generate a JWT issuer and secret at [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/api/key/).
 2. In this repository's GitHub settings (**Settings → Environments**), create an environment named `amo`:
-   - Under **Deployment branches and tags**, select **Selected branches and tags** and add the tag pattern `tab-archive-v*`.
+   - Under **Deployment branches and tags**, select **Selected branches and tags** and add the tag pattern `tab-archive-*`.
    - Optionally enable **Required reviewers** and add yourself so every signing run waits for manual approval before AMO credentials are exposed.
    - Add two **Environment secrets**:
      - `AMO_JWT_ISSUER`: the JWT issuer from AMO.
@@ -20,8 +20,8 @@ Keeping these secrets inside the `amo` environment (instead of repository-wide s
 2. Commit and push to `main`.
 3. Create and push the matching tag:
    ```bash
-   git tag tab-archive-v0.1.0
-   git push origin tab-archive-v0.1.0
+   git tag tab-archive-0.1.0
+   git push origin tab-archive-0.1.0
    ```
 4. [`.github/workflows/release-tab-archive.yml`](../.github/workflows/release-tab-archive.yml) runs in two isolated jobs:
    - `verify` checks that the tag matches both version fields and runs formatting, linting (`oxlint` + `web-ext lint`), typechecking, and unit tests without any secrets.
